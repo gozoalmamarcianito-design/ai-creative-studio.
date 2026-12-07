@@ -1,0 +1,50 @@
+# Uso personal en tu ordenador (Windows/Mac/Linux con Docker Desktop).
+# Lo arranca "Iniciar AI Creative Studio.bat"; también: docker compose -f docker-compose.local.yml up -d --build
+# La app queda en http://localhost:3000 y sólo es accesible desde este ordenador.
+name: ai-creative-studio-local
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_DB: ai_studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio -d ai_studio"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    build: { context: ., target: tools }
+    image: ai-creative-studio-tools
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD}@db:5432/ai_studio
+    depends_on:
+      db: { condition: service_healthy }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    image: ai-creative-studio-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://studio:${POSTGRES_PASSWORD}@db:5432/ai_studio
+      STORAGE_DIR: /data/storage
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    # Sólo en 127.0.0.1: nadie de tu red puede entrar.
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata:
+  storage:

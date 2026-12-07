@@ -10,7 +10,7 @@ Todas las funciones de IA llaman a **APIs reales** (OpenAI, Stability AI, Replic
 
 1. [Funcionalidades](#funcionalidades)
 2. [Tecnologías y arquitectura](#tecnologías-y-arquitectura)
-3. [Instalación local](#instalación-local)
+3. [Instalación local](#instalación-local) · [Uso personal en Windows](#uso-personal-en-windows-doble-clic)
 4. [Claves API](#claves-api)
 5. [Ejecución y scripts](#ejecución-y-scripts)
 6. [Pruebas](#pruebas)
@@ -117,6 +117,20 @@ Notas:
 - **Luma imagen → video** descarga la imagen desde una URL firmada de la app, así que `APP_URL` debe ser accesible públicamente.
 - **Correo**: configura `SMTP_*` para la recuperación de contraseñas. En desarrollo, sin SMTP, el enlace se imprime en la consola del servidor; en producción sin SMTP no se envía el correo y se registra un error (la respuesta al usuario no cambia, para no revelar qué correos existen).
 - Los modelos se pueden cambiar con `OPENAI_IMAGE_MODEL`, `OPENAI_TEXT_MODEL`, `REPLICATE_IMAGE_MODEL`, `REPLICATE_VIDEO_MODEL`, `LUMA_VIDEO_MODEL` y `ANTHROPIC_MODEL`.
+
+## Uso personal en Windows (doble clic)
+
+Para usar la aplicación sólo en tu ordenador, sin servidor:
+
+1. Instala **Docker Desktop** (gratis): <https://www.docker.com/products/docker-desktop/> y reinicia el ordenador.
+2. En GitHub pulsa **Code → Download ZIP** y descomprime la carpeta (por ejemplo en *Documentos*).
+3. Abre **`Iniciar AI Creative Studio.bat`**. La primera vez te pide un correo y una contraseña para tu cuenta y, opcionalmente, la clave de OpenAI; después construye la aplicación (5–15 minutos) y abre <http://localhost:3000>.
+4. Las siguientes veces, el mismo archivo la arranca en segundos.
+
+- **`Configurar claves.bat`**: abre la configuración en el Bloc de notas para añadir o cambiar claves de IA.
+- **`Detener AI Creative Studio.bat`**: la apaga. Tus imágenes y datos se conservan.
+
+La aplicación sólo es accesible desde ese ordenador (`127.0.0.1`). Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (aparece con cualquier archivo descargado de internet).
 
 ## Ejecución y scripts
 

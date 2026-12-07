@@ -1,0 +1,5 @@
+*.ps1 -text
+# Los .bat se guardan tal cual (CRLF) para que funcionen al descargar el ZIP desde GitHub.
+*.bat -text
+*.sh text eol=lf
+Dockerfile text eol=lf
