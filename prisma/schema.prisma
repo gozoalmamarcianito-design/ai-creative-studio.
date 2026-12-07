@@ -1,0 +1,226 @@
+// AI Creative Studio — esquema de base de datos (PostgreSQL)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum AssetKind {
+  IMAGE
+  VIDEO
+}
+
+enum AssetSource {
+  UPLOAD
+  GENERATED
+  EDITED
+  FLYER
+  VIDEO
+}
+
+enum JobType {
+  IMAGE_GENERATE
+  IMAGE_EDIT
+  VIDEO_GENERATE
+  VIDEO_SLIDESHOW
+}
+
+enum JobStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+  CANCELED
+}
+
+model User {
+  id             String     @id @default(cuid())
+  email          String     @unique
+  name           String
+  passwordHash   String
+  role           Role       @default(USER)
+  status         UserStatus @default(ACTIVE)
+  dailyQuota     Int?       // anula la cuota por rol si no es null (0 = ilimitado)
+  lastLoginAt    DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  sessions       Session[]
+  resetTokens    PasswordResetToken[]
+  projects       Project[]
+  assets         Asset[]
+  jobs           Job[]
+  flyers         FlyerDesign[]
+  auditLogs      AuditLog[]
+  stylePresets   StylePreset[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  tokenHash String    @unique
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  description String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  assets      Asset[]
+  flyers      FlyerDesign[]
+  jobs        Job[]
+
+  @@index([userId])
+}
+
+model Asset {
+  id          String      @id @default(cuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  jobId       String?
+  job         Job?        @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  kind        AssetKind
+  source      AssetSource
+  title       String?
+  storageKey  String      @unique
+  thumbKey    String?
+  mimeType    String
+  sizeBytes   Int
+  width       Int?
+  height      Int?
+  durationSec Float?
+  prompt      String?
+  provider    String?
+  model       String?
+  metadata    Json        @default("{}")
+  favorite    Boolean     @default(false)
+  createdAt   DateTime    @default(now())
+
+  @@index([userId, createdAt])
+  @@index([projectId])
+}
+
+model Job {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  type        JobType
+  status      JobStatus @default(QUEUED)
+  provider    String
+  model       String?
+  input       Json
+  output      Json?
+  error       String?
+  errorCode   String?
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3)
+  runAfter    DateTime  @default(now())
+  startedAt   DateTime?
+  finishedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  assets      Asset[]
+
+  @@index([status, runAfter])
+  @@index([userId, createdAt])
+}
+
+model FlyerDesign {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId  String?
+  project    Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  name       String
+  templateId String
+  data       Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model StylePreset {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  category       String
+  description    String
+  promptSuffix   String
+  negativePrompt String?
+  accentColor    String   @default("#8b5cf6")
+  isActive       Boolean  @default(true)
+  sortOrder      Int      @default(0)
+  createdById    String?
+  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model SystemSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  target    String?
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+}
+
+model RateLimitBucket {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+}
