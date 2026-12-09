@@ -142,7 +142,7 @@ function Iniciar-Portable {
         Start-Sleep -Seconds 10
         & npm.cmd ci --no-audit --no-fund
       }
-      if ($LASTEXITCODE -ne 0) { Fallo "Fallo 'npm ci' (instalacion de dependencias). Reinicia el ordenador y vuelve a abrir este archivo." }
+      if ($LASTEXITCODE -ne 0) { Mostrar-Node; Fallo "Fallo 'npm ci': un archivo de node_modules esta bloqueado. Reinicia el ordenador y vuelve a abrir este archivo." }
     }
     Write-Host "Compilando la aplicacion (2-5 minutos)..." -ForegroundColor Cyan
     & npm.cmd run build
@@ -174,19 +174,34 @@ function Firma-Codigo {
   return ([System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sb.ToString()))) -replace "-", "")
 }
 
-# Procesos node.exe de esta app (el servidor y cualquier resto que bloquee node_modules).
+# Ids de los procesos node.exe de esta app (servidor y restos que bloqueen node_modules).
+# Usa dos metodos (Get-Process y CIM) porque en algunos equipos uno de ellos no da la ruta.
 function Procesos-App {
-  $raiz = $Root.TrimEnd('\\')
-  Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
-    Where-Object {
-      ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($raiz, [System.StringComparison]::OrdinalIgnoreCase)) -or
-      ($_.CommandLine -and $_.CommandLine.IndexOf($raiz, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
-    }
+  $raiz = $Root.TrimEnd('\')
+  $ids = @()
+  Get-Process -Name node -ErrorAction SilentlyContinue | ForEach-Object {
+    if ($_.Path -and $_.Path.StartsWith($raiz, [System.StringComparison]::OrdinalIgnoreCase)) { $ids += $_.Id }
+  }
+  Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+    $enRaiz = ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($raiz, [System.StringComparison]::OrdinalIgnoreCase)) -or
+              ($_.CommandLine -and $_.CommandLine.IndexOf($raiz, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+    if ($enRaiz) { $ids += [int]$_.ProcessId }
+  }
+  return @($ids | Select-Object -Unique)
 }
 
 function Parar-App {
-  Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  foreach ($id in (Procesos-App)) { Stop-Process -Id $id -Force -ErrorAction SilentlyContinue }
   Start-Sleep -Seconds 2
+}
+
+# Para el diagnostico: lista todos los node.exe que siguen abiertos.
+function Mostrar-Node {
+  $p = @(Get-Process -Name node -ErrorAction SilentlyContinue)
+  if ($p.Count) {
+    Write-Host "Procesos node.exe abiertos:" -ForegroundColor Yellow
+    $p | ForEach-Object { Write-Host ("  PID {0}  {1}" -f $_.Id, $_.Path) }
+  } else { Write-Host "No hay procesos node.exe abiertos (el bloqueo lo tiene otro programa, p. ej. el antivirus)." -ForegroundColor Yellow }
 }
 
 function Detener-Portable {
