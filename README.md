@@ -122,15 +122,19 @@ Notas:
 
 Para usar la aplicación sólo en tu ordenador, sin servidor:
 
-1. Instala **Docker Desktop** (gratis): <https://www.docker.com/products/docker-desktop/> y reinicia el ordenador.
-2. En GitHub pulsa **Code → Download ZIP** y descomprime la carpeta (por ejemplo en *Documentos*).
-3. Abre **`Iniciar AI Creative Studio.bat`**. La primera vez te pide un correo y una contraseña para tu cuenta y, opcionalmente, la clave de OpenAI; después construye la aplicación (5–15 minutos) y abre <http://localhost:3000>.
-4. Las siguientes veces, el mismo archivo la arranca en segundos.
+1. En GitHub pulsa **Code → Download ZIP** y descomprímelo en una ruta corta, por ejemplo `C:\AICreativeStudio`.
+2. Abre **`Iniciar AI Creative Studio.bat`**. La primera vez te pide un correo y una contraseña para tu cuenta y, opcionalmente, la clave de OpenAI; después prepara todo (5–20 minutos, según la conexión) y abre <http://localhost:3000>.
+3. Las siguientes veces, el mismo archivo la arranca en segundos.
 
-- **`Configurar claves.bat`**: abre la configuración en el Bloc de notas para añadir o cambiar claves de IA.
+El instalador funciona de dos formas:
+- **Con Docker Desktop**, si está instalado.
+- **Sin Docker (modo portátil)**, si no lo está: descarga Node.js, PostgreSQL y ffmpeg dentro de la carpeta `tools` (unos 600 MB) y guarda tus datos en `datos`. No instala nada en Windows ni pide permisos de administrador. Las descargas de Node.js y ffmpeg se comprueban con su suma SHA-256. Si PostgreSQL pide *Microsoft Visual C++ Redistributable*, el instalador abre su descarga.
+
+Otros archivos:
+- **`Configurar claves.bat`**: abre la configuración en el Bloc de notas para añadir o cambiar claves de IA, y reinicia la aplicación.
 - **`Detener AI Creative Studio.bat`**: la apaga. Tus imágenes y datos se conservan.
 
-La aplicación sólo es accesible desde ese ordenador (`127.0.0.1`). Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (aparece con cualquier archivo descargado de internet).
+La aplicación sólo es accesible desde ese ordenador (`127.0.0.1`). Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (aparece con cualquier archivo descargado de internet). Para copias de seguridad en modo portátil, apaga la aplicación y copia la carpeta `datos` y el archivo `.env`.
 
 ## Ejecución y scripts
 

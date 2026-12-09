@@ -43,7 +43,21 @@ export async function handleVideoGenerate(job: Job, progress: Progress): Promise
   return [asset.id];
 }
 
-const FONT = process.env.FONT_FILE ?? "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf";
+const FONT =
+  process.env.FONT_FILE ??
+  (process.platform === "win32" ? "C:/Windows/Fonts/arialbd.ttf" : "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf");
+
+/**
+ * Escapa una ruta para un filtro de ffmpeg (sin comillas alrededor). Aplica los dos
+ * niveles que exige ffmpeg: valor de opción (\\ ' :) y grafo de filtros (\\ ' [ ] , ;).
+ * Necesario en Windows (C:\\Users\\…) y con nombres de usuario con apóstrofo.
+ */
+export function ffmpegFilterPath(p: string): string {
+  return p
+    .replace(/\\/g, "/")
+    .replace(/[\\':]/g, "\\$&")
+    .replace(/[\\'\[\],;]/g, "\\$&");
+}
 
 /** Prepara cada imagen al tamaño del video: fondo desenfocado + imagen completa centrada. */
 async function prepareFrame(buf: Buffer, w: number, h: number, scale: number): Promise<Buffer> {
@@ -90,7 +104,7 @@ export function buildSlideshowArgs(opts: SlideshowInput & { files: string[]; out
   }
   if (opts.titleFile) {
     filters.push(
-      `[${last}]drawtext=fontfile='${FONT}':textfile='${opts.titleFile}':fontcolor=white:fontsize=${Math.round(h / 12)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(h / 40)}:x=(w-text_w)/2:y=h*0.78:alpha='if(lt(t,0.4),t/0.4,if(lt(t,3),1,if(lt(t,3.6),(3.6-t)/0.6,0)))'[titled]`,
+      `[${last}]drawtext=fontfile=${ffmpegFilterPath(FONT)}:textfile=${ffmpegFilterPath(opts.titleFile)}:fontcolor=white:fontsize=${Math.round(h / 12)}:box=1:boxcolor=black@0.45:boxborderw=${Math.round(h / 40)}:x=(w-text_w)/2:y=h*0.78:alpha='if(lt(t,0.4),t/0.4,if(lt(t,3),1,if(lt(t,3.6),(3.6-t)/0.6,0)))'[titled]`,
     );
     last = "titled";
   }

@@ -69,3 +69,31 @@ describe("cola de trabajos y video", () => {
     expect(fc).toContain("scale=720:1280");
   });
 });
+
+describe("ffmpeg con rutas de Windows y caracteres especiales", () => {
+  it("escapa rutas tipo C:\\Users\\O'Brien para los filtros", async () => {
+    const { ffmpegFilterPath } = await import("@/server/jobs/handlers/video");
+    expect(ffmpegFilterPath("C:\\Users\\O'Brien\\title.txt")).toBe(String.raw`C\\:/Users/O\\\'Brien/title.txt`);
+  });
+  it("renderiza un video con título desde una carpeta con «:» y apóstrofo", async () => {
+    const fs = await import("fs");
+    const os = await import("os");
+    const path = await import("path");
+    const sharp = (await import("sharp")).default;
+    const { run } = await import("@/server/files/media");
+    const dir = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "acs-")), "C:", "Users", "O'Brien [x], y");
+    fs.mkdirSync(dir, { recursive: true });
+    const files = [];
+    for (const [i, c] of ["#e11d48", "#2563eb"].entries()) {
+      const f = path.join(dir, `img${i}.png`);
+      await sharp({ create: { width: 1280, height: 720, channels: 3, background: c } }).png().toFile(f);
+      files.push(f);
+    }
+    const titleFile = path.join(dir, "title.txt");
+    fs.writeFileSync(titleFile, "Título: «prueba», 100%");
+    const input = slideshowInput.parse({ assetIds: ["a", "b"], secondsPerImage: 1, kenBurns: false, transitionSec: 0.4 });
+    const out = path.join(dir, "out.mp4");
+    await run("ffmpeg", buildSlideshowArgs({ ...input, files, out, titleFile }), 60_000);
+    expect(fs.statSync(out).size).toBeGreaterThan(1000);
+  });
+});
