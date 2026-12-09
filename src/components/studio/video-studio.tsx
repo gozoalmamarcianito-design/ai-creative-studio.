@@ -218,13 +218,16 @@ export function VideoStudio({ isAdmin }: { isAdmin: boolean }) {
                   <Select id="dur" value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
                     <option value={5}>5 segundos</option>
                     <option value={9}>9 segundos</option>
+                    <option value={15}>15 segundos (por escenas)</option>
+                    <option value={20}>20 segundos (por escenas)</option>
+                    <option value={30}>30 segundos (por escenas)</option>
                   </Select>
                 </Field>
                 <Field label="Proveedor" htmlFor="vprov">
                   <ProviderSelect providers={list} capability="video" value={provider} onChange={setProvider} />
                 </Field>
               </div>
-              <p className="text-xs text-muted">Un video con IA consume 5 generaciones de tu cuota diaria.</p>
+              <p className="text-xs text-muted">Un video con IA consume 5 generaciones de tu cuota diaria. «Video por escenas (gratis)» crea varias imágenes con tu proveedor de imágenes y las anima con zoom y transiciones; las duraciones de 15 a 30 s son para ese modo.</p>
             </>
           )}
           <Field label="Formato" htmlFor="vaspect">

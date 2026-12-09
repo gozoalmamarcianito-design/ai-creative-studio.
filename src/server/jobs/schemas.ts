@@ -25,7 +25,7 @@ export const videoGenerateInput = z.object({
   prompt: z.string().trim().min(3).max(2000),
   assetId: z.string().max(50).nullish(),
   aspectRatio: z.enum(ASPECT_RATIOS).default("16:9"),
-  durationSec: z.number().int().min(3).max(10).default(5),
+  durationSec: z.number().int().min(3).max(30).default(5),
 });
 
 export const slideshowInput = z.object({

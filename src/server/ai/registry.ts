@@ -9,12 +9,13 @@ import { lumaProvider } from "./providers/luma";
 import { anthropicProvider } from "./providers/anthropic";
 import { localProvider } from "./providers/local";
 import { cloudflareProvider } from "./providers/cloudflare";
+import { storyboardProvider } from "./providers/storyboard";
 
 /**
  * Registro central de proveedores. Para añadir uno nuevo basta con crear
  * un ProviderDefinition e incluirlo aquí; el resto de la app no cambia.
  */
-export const PROVIDERS: ProviderDefinition[] = [openaiProvider, stabilityProvider, replicateProvider, lumaProvider, anthropicProvider, cloudflareProvider, localProvider];
+export const PROVIDERS: ProviderDefinition[] = [openaiProvider, stabilityProvider, replicateProvider, lumaProvider, anthropicProvider, cloudflareProvider, storyboardProvider, localProvider];
 
 export const CAPABILITY_LABELS: Record<Capability, string> = {
   imageGenerate: "Generación de imágenes",
@@ -26,7 +27,7 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
 const PREFERRED_ORDER: Record<Capability, string[]> = {
   imageGenerate: ["openai", "stability", "replicate", "cloudflare"],
   imageEdit: ["stability", "openai", "cloudflare"],
-  video: ["replicate", "luma"],
+  video: ["replicate", "luma", "storyboard"],
   text: ["anthropic", "openai", "cloudflare"],
 };
 const rank = (order: string[], id: string) => (order.includes(id) ? order.indexOf(id) : 99);

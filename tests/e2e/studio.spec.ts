@@ -126,6 +126,17 @@ test("videos: generación con IA (texto → video)", async () => {
   await expect(page.getByTestId("videos").locator("video")).toHaveCount(2, { timeout: 60_000 });
 });
 
+test("videos: video por escenas gratis (15 s)", async () => {
+  await page.goto("/studio/videos");
+  await page.getByRole("tab", { name: /Texto → video/ }).click();
+  await page.getByLabel("Describe la escena").fill("Un faro en la costa durante una tormenta");
+  await page.locator("#dur").selectOption("15");
+  await page.getByLabel("Proveedor de IA").selectOption("storyboard");
+  await page.getByRole("button", { name: "Generar video con IA" }).click();
+  await expect(page.getByTestId("videos").locator("video")).toHaveCount(3, { timeout: 90_000 });
+  await expect(page.getByTestId("videos")).toContainText("storyboard");
+});
+
 test("proyectos: crear y abrir", async () => {
   await page.goto("/studio/projects");
   await page.getByRole("button", { name: "Nuevo proyecto" }).click();

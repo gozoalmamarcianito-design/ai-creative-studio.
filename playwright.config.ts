@@ -21,6 +21,9 @@ export const TEST_ENV = {
   REPLICATE_BASE_URL: `${MOCK}/v1`,
   ANTHROPIC_API_KEY: "test-key",
   ANTHROPIC_BASE_URL: MOCK,
+  CLOUDFLARE_ACCOUNT_ID: "test-account",
+  CLOUDFLARE_API_TOKEN: "test-token",
+  CLOUDFLARE_BASE_URL: `${MOCK}/client/v4`,
   SEED_ADMIN_EMAIL: "admin@e2e.test",
   SEED_ADMIN_PASSWORD: "AdminE2eTest2026",
 };

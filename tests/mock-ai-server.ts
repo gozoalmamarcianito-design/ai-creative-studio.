@@ -95,7 +95,10 @@ const server = http.createServer(async (req, res) => {
       if (model.startsWith("@cf/meta/llama")) {
         if (!Array.isArray(j.messages)) return fail("messages required");
         const sys = String(j.messages[0]?.content ?? "");
-        const response = /flyer/i.test(sys)
+        const userMsg = String(j.messages[j.messages.length - 1]?.content ?? "");
+        const response = userMsg.includes("FORBIDDEN")
+          ? JSON.stringify(userMsg)
+          : /flyer/i.test(sys)
           ? '{"title":"Gran apertura","subtitle":"Te esperamos","body":"Sábado 10:00","cta":"Ven ya","imagePrompt":"tienda moderna"}'
           : '"Un gato astronauta flotando sobre la Tierra, iluminación cinematográfica"';
         return json(res, 200, { success: true, errors: [], messages: [], result: { response } });
