@@ -27,7 +27,7 @@ Todas las funciones de IA llaman a **APIs reales** (OpenAI, Stability AI, Replic
 
 | Módulo | Qué hace | Proveedores |
 |---|---|---|
-| **Generador de imágenes** | Texto → imagen, 1–4 imágenes, 7 formatos, prompt negativo, semilla, calidad, 16 estilos artísticos, mejora del prompt con IA | OpenAI `gpt-image-1`, Stability `stable-image-core`, Replicate `flux-schnell` |
+| **Generador de imágenes** | Texto → imagen, 1–4 imágenes, 7 formatos, prompt negativo, semilla, calidad, 16 estilos artísticos, mejora del prompt con IA | OpenAI `gpt-image-1`, Stability `stable-image-core`, Replicate `flux-schnell`, Cloudflare `flux-1-schnell` (gratis con cupo diario) |
 | **Editor de imágenes** | Ajustes (brillo, contraste, saturación, tono, desenfoque, filtros), rotar/voltear, recorte con proporciones, redimensionar, capas de texto, deshacer/rehacer. Con IA: quitar fondo, inpainting con pincel, borrar objetos, buscar y reemplazar, cambiar estilo, escalar 2×, variaciones, análisis de la imagen | Stability, OpenAI, procesamiento local (escalado Lanczos), Anthropic/OpenAI para análisis |
 | **Flyers** | 6 plantillas editables, 4 tamaños (post, story, carta, horizontal), colores, tipografías, logotipo, fondo generado con IA, textos redactados con IA, guardado automático, exportación PNG/PDF o a la galería | Anthropic/OpenAI (textos), cualquier proveedor de imagen (fondo) |
 | **Videos** | Presentación animada de imágenes (transiciones, efecto Ken Burns, título) renderizada con ffmpeg; texto → video e imagen → video con IA | Local (ffmpeg), Replicate `minimax/video-01`, Luma `ray-2` |
@@ -108,6 +108,7 @@ Las claves **sólo** se leen en el servidor desde variables de entorno. Nunca se
 | `STABILITY_API_KEY` | Stability AI | <https://platform.stability.ai/account/keys> | Imágenes, quitar fondo, inpainting, borrar, buscar/reemplazar, restyle, escalado |
 | `REPLICATE_API_TOKEN` | Replicate | <https://replicate.com/account/api-tokens> | Imágenes (FLUX), videos (texto/imagen → video) |
 | `LUMA_API_KEY` | Luma AI | <https://lumalabs.ai/dream-machine/api/keys> | Videos (texto/imagen → video) |
+| `CLOUDFLARE_ACCOUNT_ID` + `CLOUDFLARE_API_TOKEN` | Cloudflare Workers AI (**cupo gratis diario**) | <https://dash.cloudflare.com/profile/api-tokens> (plantilla «Workers AI») | Imágenes (FLUX schnell), relleno con IA (inpainting), textos (Llama) y análisis de imágenes |
 | `ANTHROPIC_API_KEY` | Anthropic | <https://platform.claude.com/settings/keys> | Mejora de prompts, análisis de imágenes, textos de flyers |
 
 Sin ninguna clave siguen funcionando: cuentas, galería, editor manual, escalado local, flyers (sin IA), presentaciones en video y administración.
@@ -133,6 +134,9 @@ El instalador funciona de dos formas:
 Otros archivos:
 - **`Configurar claves.bat`**: abre la configuración en el Bloc de notas para añadir o cambiar claves de IA, y reinicia la aplicación.
 - **`Detener AI Creative Studio.bat`**: la apaga. Tus imágenes y datos se conservan.
+- **`Actualizar AI Creative Studio.bat`**: descarga la última versión desde GitHub, la instala conservando tus datos y vuelve a arrancar (recompila si el código cambió).
+
+**IA gratis con Cloudflare Workers AI:** crea una cuenta gratuita en <https://dash.cloudflare.com/sign-up>, copia tu *Account ID* (aparece en la página de Workers AI del panel) y crea un token en <https://dash.cloudflare.com/profile/api-tokens> con la plantilla «Workers AI». Pégalos con `Configurar claves.bat` en `CLOUDFLARE_ACCOUNT_ID=` y `CLOUDFLARE_API_TOKEN=`. FLUX schnell genera imágenes cuadradas; para otros formatos se recorta el centro.
 
 La aplicación sólo es accesible desde ese ordenador (`127.0.0.1`). Si Windows muestra «Windows protegió su PC», pulsa *Más información → Ejecutar de todas formas* (aparece con cualquier archivo descargado de internet). Para copias de seguridad en modo portátil, apaga la aplicación y copia la carpeta `datos` y el archivo `.env`.
 
@@ -293,7 +297,7 @@ La interfaz, el panel de administración y la cola de trabajos lo detectan autom
 - Imagen Docker construida y ejecutada: migraciones, seed, worker, presentaciones en video con ffmpeg y exportación de flyers con fuentes dentro del contenedor.
 - Copia de seguridad y restauración de la base de datos.
 
-**No verificado con servicios reales**: los adaptadores de OpenAI, Stability, Replicate y Anthropic se han probado contra un servidor que reproduce sus formatos de petición y respuesta, no contra las APIs reales (no había claves disponibles durante el desarrollo). Luma no tiene prueba automatizada. Antes de usarlo en producción, haz una generación de prueba con cada proveedor que configures. Si algún proveedor cambia su API, el error aparecerá en *Administración → Registros*.
+**No verificado con servicios reales**: los adaptadores de OpenAI, Stability, Replicate, Anthropic y Cloudflare (sus formatos se tomaron de los tipos oficiales de `@cloudflare/workers-types`) se han probado contra un servidor que reproduce sus formatos de petición y respuesta, no contra las APIs reales (no había claves disponibles durante el desarrollo). Luma no tiene prueba automatizada. Antes de usarlo en producción, haz una generación de prueba con cada proveedor que configures. Si algún proveedor cambia su API, el error aparecerá en *Administración → Registros*.
 
 **Limitaciones**:
 - Los videos con IA dependen de la duración y de los formatos que admita cada modelo; Luma imagen → video necesita una `APP_URL` pública.

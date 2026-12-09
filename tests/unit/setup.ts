@@ -14,3 +14,8 @@ Object.assign(process.env, {
   ANTHROPIC_API_KEY: "test-key",
   ANTHROPIC_BASE_URL: MOCK,
 });
+Object.assign(process.env, {
+  CLOUDFLARE_ACCOUNT_ID: "test-account",
+  CLOUDFLARE_API_TOKEN: "test-token",
+  CLOUDFLARE_BASE_URL: `${MOCK}/client/v4`,
+});

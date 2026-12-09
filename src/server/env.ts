@@ -39,6 +39,10 @@ const schema = z.object({
   LUMA_BASE_URL: z.string().default("https://api.lumalabs.ai/dream-machine/v1"),
   LUMA_VIDEO_MODEL: z.string().default("ray-2"),
 
+  CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
+  CLOUDFLARE_API_TOKEN: z.string().optional(),
+  CLOUDFLARE_BASE_URL: z.string().default("https://api.cloudflare.com/client/v4"),
+
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default("claude-opus-5-5"),
   ANTHROPIC_BASE_URL: z.string().optional(),

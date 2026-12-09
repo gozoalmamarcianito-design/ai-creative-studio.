@@ -73,6 +73,40 @@ const server = http.createServer(async (req, res) => {
         : "Un faro majestuoso sobre un acantilado al atardecer, olas doradas, luz cálida, alta definición";
       return json(res, 200, { choices: [{ message: { role: "assistant", content } }] });
     }
+    // ---- Cloudflare Workers AI (formato de @cloudflare/workers-types)
+    const cf = url.match(/^\/client\/v4\/accounts\/([^/]+)\/ai\/run\/(@cf\/.+)$/);
+    if (cf) {
+      const model = cf[2];
+      const j = JSON.parse(body.toString());
+      const fail = (m: string) => json(res, 400, { success: false, errors: [{ code: 3030, message: m }], messages: [], result: null });
+      if (model === "@cf/black-forest-labs/flux-1-schnell") {
+        if (typeof j.prompt !== "string" || (j.steps !== undefined && j.steps > 8)) return fail("invalid input");
+        if (j.prompt.includes("FORBIDDEN")) return fail("NSFW content detected");
+        const img = await sharp({ create: { width: 1024, height: 1024, channels: 3, background: "#16a34a" } }).jpeg().toBuffer();
+        return json(res, 200, { success: true, errors: [], messages: [], result: { image: img.toString("base64") } });
+      }
+      if (model === "@cf/runwayml/stable-diffusion-v1-5-inpainting") {
+        if (!Array.isArray(j.image) || !Array.isArray(j.mask) || !j.prompt) return fail("image, mask and prompt are required");
+        const w = j.width ?? 512, h = j.height ?? 512;
+        if (w % 8 || h % 8) return fail("width/height must be multiples of 8");
+        res.writeHead(200, { "Content-Type": "image/png" });
+        return res.end(await png("#f97316", w, h));
+      }
+      if (model.startsWith("@cf/meta/llama")) {
+        if (!Array.isArray(j.messages)) return fail("messages required");
+        const sys = String(j.messages[0]?.content ?? "");
+        const response = /flyer/i.test(sys)
+          ? '{"title":"Gran apertura","subtitle":"Te esperamos","body":"Sábado 10:00","cta":"Ven ya","imagePrompt":"tienda moderna"}'
+          : '"Un gato astronauta flotando sobre la Tierra, iluminación cinematográfica"';
+        return json(res, 200, { success: true, errors: [], messages: [], result: { response } });
+      }
+      if (model === "@cf/llava-hf/llava-1.5-7b-hf") {
+        if (!Array.isArray(j.image)) return fail("image required");
+        return json(res, 200, { success: true, errors: [], messages: [], result: { description: "Una imagen de color uniforme." } });
+      }
+      return fail(`No such model ${model}`);
+    }
+
     // ---- Anthropic
     if (url.startsWith("/v1/messages")) {
       const j = JSON.parse(body.toString());

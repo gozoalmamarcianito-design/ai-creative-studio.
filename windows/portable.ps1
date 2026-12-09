@@ -123,18 +123,24 @@ function Iniciar-Portable {
     if ($LASTEXITCODE -ne 0) { Fallo "No se pudo crear la base de datos ai_studio." }
   }
 
-  # Dependencias y compilacion (primera vez o tras actualizar el codigo)
+  # Dependencias y compilacion: npm ci si cambia package-lock.json; compilar si cambia el codigo
   $hashLock = (Get-FileHash -Algorithm SHA256 "package-lock.json").Hash
+  $firma = Firma-Codigo
   $marca = Join-Path $Datos "compilado.txt"
-  $previo = if (Test-Path $marca) { (Get-Content $marca -Raw).Trim() } else { "" }
-  if (-not (Test-Path ".next\BUILD_ID") -or $previo -ne $hashLock) {
+  $previo = if (Test-Path $marca) { @(Get-Content $marca) } else { @("", "") }
+  $necesitaDeps = (-not (Test-Path "node_modules\.package-lock.json")) -or ($previo[0] -ne $hashLock)
+  $necesitaBuild = $necesitaDeps -or (-not (Test-Path ".next\BUILD_ID")) -or ($previo.Count -lt 2) -or ($previo[1] -ne $firma)
+  if ($necesitaBuild) {
     Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-    Write-Host "Instalando dependencias y compilando. La PRIMERA vez tarda 5-15 minutos..." -ForegroundColor Cyan
-    & npm.cmd ci --no-audit --no-fund
-    if ($LASTEXITCODE -ne 0) { Fallo "Fallo 'npm ci' (instalacion de dependencias)." }
+    if ($necesitaDeps) {
+      Write-Host "Instalando dependencias. La PRIMERA vez tarda varios minutos..." -ForegroundColor Cyan
+      & npm.cmd ci --no-audit --no-fund
+      if ($LASTEXITCODE -ne 0) { Fallo "Fallo 'npm ci' (instalacion de dependencias)." }
+    }
+    Write-Host "Compilando la aplicacion (2-5 minutos)..." -ForegroundColor Cyan
     & npm.cmd run build
     if ($LASTEXITCODE -ne 0) { Fallo "Fallo la compilacion." }
-    Guardar-Texto $marca @($hashLock)
+    Guardar-Texto $marca @($hashLock, $firma)
   }
 
   & npx.cmd prisma migrate deploy
@@ -150,6 +156,15 @@ function Iniciar-Portable {
     $cmd = "/c `"`"$Tools\node\node.exe`" node_modules\next\dist\bin\next start -p 3000 -H 127.0.0.1 > datos\app.log 2>&1`""
     Start-Process -FilePath "cmd.exe" -ArgumentList $cmd -WorkingDirectory $Root -WindowStyle Hidden
   }
+}
+
+# Huella del codigo fuente: si cambia (al actualizar), se vuelve a compilar.
+function Firma-Codigo {
+  $files = @(Get-ChildItem -Path "src", "prisma", "public" -Recurse -File) + @(Get-Item "package.json", "next.config.ts") | Sort-Object FullName
+  $sb = New-Object System.Text.StringBuilder
+  foreach ($f in $files) { [void]$sb.Append($f.FullName.Substring($Root.Length)).Append(":").Append((Get-FileHash -Algorithm SHA256 $f.FullName).Hash).Append(";") }
+  $sha = [System.Security.Cryptography.SHA256]::Create()
+  return ([System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sb.ToString()))) -replace "-", "")
 }
 
 function Procesos-App {

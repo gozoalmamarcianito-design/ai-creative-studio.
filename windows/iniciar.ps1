@@ -32,6 +32,7 @@ if (-not $modo) {
   $modo = if (Docker-Disponible) { "docker" } else { "portable" }
   Guardar-Texto $ModoFile @($modo)
 }
+Completar-Env
 if ($modo -eq "docker") { Iniciar-Docker } else { Iniciar-Portable }
 
 if (-not (Esperar-App)) {

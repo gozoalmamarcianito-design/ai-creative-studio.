@@ -43,8 +43,8 @@ function Crear-Env($extra) {
     break
   }
   Write-Host ""
-  Write-Host "Claves de IA (opcional, pulsa Enter para omitir). Puedes anadirlas despues con 'Configurar claves.bat'."
-  $openai = (Read-Host "Clave de OpenAI (empieza por sk-)").Trim()
+  Write-Host "Claves de IA: se anaden despues con 'Configurar claves.bat' (Cloudflare es gratis)."
+  $openai = (Read-Host "Clave de OpenAI si ya tienes una (si no, pulsa Enter)").Trim()
   $lines = @(
     "# Configuracion de AI Creative Studio (uso local). No compartas este archivo.",
     "APP_URL=$Url",
@@ -54,6 +54,9 @@ function Crear-Env($extra) {
   ) + $extra + @(
     "",
     "# --- Claves de IA: pega cada clave despues del signo = y guarda ---",
+    "# Cloudflare Workers AI (GRATIS con cupo diario): Account ID y API Token",
+    "CLOUDFLARE_ACCOUNT_ID=",
+    "CLOUDFLARE_API_TOKEN=",
     "OPENAI_API_KEY=$openai",
     "STABILITY_API_KEY=",
     "REPLICATE_API_TOKEN=",
@@ -71,4 +74,19 @@ function Esperar-App {
     Start-Sleep -Seconds 2
   }
   return $false
+}
+
+# Anade a .env las variables nuevas que falten (instalaciones antiguas).
+function Completar-Env {
+  $f = Join-Path $Root ".env"
+  if (-not (Test-Path $f)) { return }
+  $txt = Get-Content $f -Raw
+  $faltan = @()
+  if ($txt -notmatch '(?m)^CLOUDFLARE_ACCOUNT_ID=') {
+    $faltan += @("", "# Cloudflare Workers AI (GRATIS con cupo diario): Account ID y API Token", "CLOUDFLARE_ACCOUNT_ID=", "CLOUDFLARE_API_TOKEN=")
+  }
+  if ($faltan.Count) {
+    $nuevo = $txt.TrimEnd() + "`n" + ($faltan -join "`n") + "`n"
+    [System.IO.File]::WriteAllText($f, $nuevo, (New-Object System.Text.UTF8Encoding($false)))
+  }
 }

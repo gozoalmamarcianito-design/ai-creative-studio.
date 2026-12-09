@@ -22,7 +22,7 @@ export async function providerFetch(provider: string, url: string, init: Request
     try {
       const j = JSON.parse(text);
       detail =
-        j?.error?.message ?? j?.detail ?? j?.message ?? j?.failure_reason ?? (Array.isArray(j?.errors) ? j.errors.join("; ") : "") ?? "";
+        j?.error?.message ?? j?.detail ?? j?.message ?? j?.failure_reason ?? (Array.isArray(j?.errors) ? j.errors.map((e: unknown) => (typeof e === "string" ? e : (e as { message?: string })?.message ?? "")).filter(Boolean).join("; ") : "") ?? "";
       if (typeof detail !== "string") detail = JSON.stringify(detail);
     } catch {
       detail = text.slice(0, 300);

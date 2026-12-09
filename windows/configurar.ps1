@@ -2,6 +2,7 @@
 . "$PSScriptRoot\comun.ps1"
 . "$PSScriptRoot\portable.ps1"
 if (-not (Test-Path ".env")) { Fallo "Primero abre 'Iniciar AI Creative Studio.bat' una vez." }
+Completar-Env
 Write-Host "Pega cada clave despues del signo = , guarda (Ctrl+G o Ctrl+S) y cierra el Bloc de notas."
 Start-Process notepad.exe -ArgumentList ".env" -Wait
 Write-Host "Aplicando cambios..."
