@@ -128,14 +128,21 @@ function Iniciar-Portable {
   $firma = Firma-Codigo
   $marca = Join-Path $Datos "compilado.txt"
   $previo = if (Test-Path $marca) { @(Get-Content $marca) } else { @("", "") }
-  $necesitaDeps = (-not (Test-Path "node_modules\.package-lock.json")) -or ($previo[0] -ne $hashLock)
+  $necesitaDeps = (-not (Test-Path "node_modules\next\package.json")) -or (-not (Test-Path "node_modules\.prisma\client")) -or ($previo[0] -ne $hashLock)
   $necesitaBuild = $necesitaDeps -or (-not (Test-Path ".next\BUILD_ID")) -or ($previo.Count -lt 2) -or ($previo[1] -ne $firma)
   if ($necesitaBuild) {
-    Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+    Parar-App
     if ($necesitaDeps) {
       Write-Host "Instalando dependencias. La PRIMERA vez tarda varios minutos..." -ForegroundColor Cyan
       & npm.cmd ci --no-audit --no-fund
-      if ($LASTEXITCODE -ne 0) { Fallo "Fallo 'npm ci' (instalacion de dependencias)." }
+      if ($LASTEXITCODE -ne 0) {
+        # Suele ser un archivo bloqueado un momento (antivirus o un proceso que tardo en cerrar): reintentar.
+        Write-Host "Reintentando en 10 segundos..." -ForegroundColor Yellow
+        Parar-App
+        Start-Sleep -Seconds 10
+        & npm.cmd ci --no-audit --no-fund
+      }
+      if ($LASTEXITCODE -ne 0) { Fallo "Fallo 'npm ci' (instalacion de dependencias). Reinicia el ordenador y vuelve a abrir este archivo." }
     }
     Write-Host "Compilando la aplicacion (2-5 minutos)..." -ForegroundColor Cyan
     & npm.cmd run build
@@ -167,14 +174,24 @@ function Firma-Codigo {
   return ([System.BitConverter]::ToString($sha.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($sb.ToString()))) -replace "-", "")
 }
 
+# Procesos node.exe de esta app (el servidor y cualquier resto que bloquee node_modules).
 function Procesos-App {
-  $exe = "$Tools\node\node.exe"
+  $raiz = $Root.TrimEnd('\\')
   Get-CimInstance Win32_Process -Filter "Name='node.exe'" -ErrorAction SilentlyContinue |
-    Where-Object { $_.ExecutablePath -eq $exe }
+    Where-Object {
+      ($_.ExecutablePath -and $_.ExecutablePath.StartsWith($raiz, [System.StringComparison]::OrdinalIgnoreCase)) -or
+      ($_.CommandLine -and $_.CommandLine.IndexOf($raiz, [System.StringComparison]::OrdinalIgnoreCase) -ge 0)
+    }
+}
+
+function Parar-App {
+  Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Start-Sleep -Seconds 2
+}
 }
 
 function Detener-Portable {
   Usar-Herramientas
-  Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+  Parar-App
   if (Test-Path (Join-Path $PgData "PG_VERSION")) { & pg_ctl.exe -D $PgData -m fast stop *> $null }
 }

@@ -9,8 +9,7 @@ Write-Host "Aplicando cambios..."
 if ((Modo-Actual) -eq "docker") {
   docker @Compose up -d
 } else {
-  Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
-  Start-Sleep -Seconds 1
+  Parar-App
   Iniciar-Portable
 }
 if (Esperar-App) { Write-Host "Listo: $Url" -ForegroundColor Green } else { Write-Host "La aplicacion no responde; vuelve a abrir 'Iniciar AI Creative Studio.bat'." -ForegroundColor Yellow }
