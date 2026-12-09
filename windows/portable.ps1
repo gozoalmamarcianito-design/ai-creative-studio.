@@ -188,7 +188,6 @@ function Parar-App {
   Procesos-App | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   Start-Sleep -Seconds 2
 }
-}
 
 function Detener-Portable {
   Usar-Herramientas
