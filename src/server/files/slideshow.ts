@@ -90,9 +90,9 @@ export async function renderSlideshow(
       await fs.writeFile(f, await prepareFrame(buf, w, h, opts.kenBurns ? 1.5 : 1));
       files.push(f);
     }
-    const out = path.join(dir, "out.mp4");
     onProgress?.("Renderizando video con ffmpeg…");
-    await run("ffmpeg", buildSlideshowArgs({ ...opts, assetIds: [], files, out }), 10 * 60_000);
-    return fs.readFile(out);
+    // Rutas relativas a la carpeta temporal: mantiene la línea de comandos corta (límite de Windows).
+    await run("ffmpeg", buildSlideshowArgs({ ...opts, assetIds: [], files: files.map((f) => path.basename(f)), out: "out.mp4" }), 10 * 60_000, { cwd: dir });
+    return fs.readFile(path.join(dir, "out.mp4"));
   });
 }

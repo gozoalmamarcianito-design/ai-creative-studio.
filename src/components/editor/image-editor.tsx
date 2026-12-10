@@ -30,6 +30,7 @@ import { useJobTracker, useProviders } from "@/lib/hooks";
 import { EDIT_LABELS, EDIT_OPERATIONS, type EditOperation } from "@/lib/constants";
 import type { AssetDTO, JobDTO } from "@/lib/types";
 import { AssetPicker, JobRow, MissingProviderNotice, ProviderSelect, UploadButton, uploadImage } from "@/components/studio/shared";
+import { StylePicker } from "@/components/studio/style-picker";
 import {
   DEFAULT_ADJ,
   FILTER_PRESETS,
@@ -111,6 +112,7 @@ export function ImageEditor({ isAdmin }: { isAdmin: boolean }) {
   // IA
   const [op, setOp] = useState<EditOperation>("removeBackground");
   const [aiPrompt, setAiPrompt] = useState("");
+  const [editStyle, setEditStyle] = useState<string | null>(null);
   const [searchPrompt, setSearchPrompt] = useState("");
   const [strength, setStrength] = useState(0.7);
   const [provider, setProvider] = useState("");
@@ -781,6 +783,16 @@ export function ImageEditor({ isAdmin }: { isAdmin: boolean }) {
               <Field label={op === "searchReplace" ? "Reemplazar por" : "Descripción"} htmlFor="ai-prompt">
                 <Textarea id="ai-prompt" value={aiPrompt} onChange={(e) => setAiPrompt(e.target.value)} rows={3} placeholder={op === "restyle" ? "acuarela suave con tonos pastel" : "un gato naranja sentado"} />
               </Field>
+            )}
+            {op === "restyle" && (
+              <StylePicker
+                id="edit-style"
+                value={editStyle}
+                onChange={(id, st) => {
+                  setEditStyle(id);
+                  if (st) setAiPrompt(st.promptSuffix);
+                }}
+              />
             )}
             {op === "restyle" && (
               <div>

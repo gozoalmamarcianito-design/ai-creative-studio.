@@ -13,13 +13,38 @@ function provider(job: Job) {
   return p;
 }
 
-export async function handleImageGenerate(job: Job): Promise<string[]> {
+/** Imágenes por petición al proveedor; las cantidades mayores se piden por tandas. */
+export const IMAGE_BATCH = 4;
+
+export async function handleImageGenerate(job: Job, progress: (msg: string) => void = () => {}): Promise<string[]> {
   const input = imageGenerateInput.parse(job.input);
   const p = provider(job);
   if (!p.image) throw new AIError("UNSUPPORTED", "El proveedor no genera imágenes");
-  const images = await p.image.generate(input);
   const ids: string[] = [];
-  for (const [i, img] of images.entries()) {
+  for (let done = 0; done < input.count; ) {
+    const n = Math.min(IMAGE_BATCH, input.count - done);
+    if (input.count > IMAGE_BATCH) progress(`Generando imágenes ${done + 1}–${done + n} de ${input.count}…`);
+    let images;
+    try {
+      // Con semilla fija, cada tanda usa otra semilla para no repetir las mismas imágenes.
+      const seed = input.seed !== undefined ? (input.seed + done) % 4294967296 : undefined;
+      images = await p.image.generate({ ...input, count: n, seed });
+    } catch (e) {
+      // Si ya se guardaron imágenes, se entregan las conseguidas en lugar de perderlas.
+      if (ids.length) break;
+      throw e;
+    }
+    if (!images.length) break;
+    ids.push(...(await saveGenerated(job, input, images, done)));
+    done += n;
+  }
+  return ids;
+}
+
+async function saveGenerated(job: Job, input: ReturnType<typeof imageGenerateInput.parse>, images: { data: Buffer }[], offset: number): Promise<string[]> {
+  const ids: string[] = [];
+  for (const [j, img] of images.entries()) {
+    const i = offset + j;
     // Todo resultado externo se valida y re-codifica igual que una subida.
     const clean = await sanitizeImage(img.data, 100 * 1024 * 1024);
     const asset = await createAsset({

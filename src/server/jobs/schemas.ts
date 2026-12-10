@@ -5,7 +5,7 @@ export const imageGenerateInput = z.object({
   prompt: z.string().trim().min(3, "Describe la imagen (mínimo 3 caracteres)").max(4000),
   negativePrompt: z.string().trim().max(1000).optional(),
   aspectRatio: z.enum(ASPECT_RATIOS).default("1:1"),
-  count: z.number().int().min(1).max(4).default(1),
+  count: z.number().int().min(1).max(20).default(1),
   quality: z.enum(["low", "medium", "high"]).default("medium"),
   styleId: z.string().max(50).nullish(),
   seed: z.number().int().min(0).max(4294967295).optional(),
@@ -29,7 +29,7 @@ export const videoGenerateInput = z.object({
 });
 
 export const slideshowInput = z.object({
-  assetIds: z.array(z.string().max(50)).min(1, "Selecciona al menos una imagen").max(30),
+  assetIds: z.array(z.string().max(50)).min(1, "Selecciona al menos una imagen").max(60, "Máximo 60 imágenes por video"),
   secondsPerImage: z.number().min(1).max(15).default(3),
   transition: z.enum(TRANSITIONS).default("fade"),
   transitionSec: z.number().min(0.2).max(2).default(0.8),

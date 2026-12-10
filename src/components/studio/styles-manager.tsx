@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
-import { Badge, Button, Card, Field, Input, Modal, Spinner, Textarea, Toggle } from "@/components/ui";
+import { Badge, Button, Card, Field, Input, Modal, Select, Spinner, Textarea, Toggle } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { api, errorMessage } from "@/lib/api-client";
 import { useFetch } from "@/lib/hooks";
@@ -17,7 +17,13 @@ export function StylesManager({ canManage }: { canManage: boolean }) {
   const [editing, setEditing] = useState<(Omit<StyleDTO, "id"> & { id?: string }) | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const styles = data?.styles ?? [];
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("");
+  const all = data?.styles ?? [];
+  const allCategories = [...new Set(all.map((s) => s.category))];
+  const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const q = norm(query.trim());
+  const styles = all.filter((s) => (!category || s.category === category) && (!q || norm(`${s.name} ${s.category} ${s.promptSuffix}`).includes(q)));
   const categories = [...new Set(styles.map((s) => s.category))];
 
   async function save(e: FormEvent) {
@@ -57,6 +63,18 @@ export function StylesManager({ canManage }: { canManage: boolean }) {
           Nuevo estilo
         </Button>
       )}
+      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+        <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Buscar entre ${all.length} estilos…`} aria-label="Buscar estilos" />
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Filtrar por categoría">
+          <option value="">Todas las categorías</option>
+          {allCategories.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </Select>
+      </div>
+      {!styles.length && <p className="text-sm text-muted">Ningún estilo coincide con la búsqueda.</p>}
       {categories.map((cat) => (
         <section key={cat}>
           <h2 className="mb-3 text-sm font-semibold uppercase tracking-wider text-muted">{cat}</h2>

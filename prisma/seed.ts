@@ -4,6 +4,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { catalogStyles } from "./styles-catalog";
 
 const db = new PrismaClient();
 
@@ -39,14 +40,12 @@ async function main() {
     console.log(`• El administrador ${email} ya existe (sin cambios)`);
   }
 
-  for (const [i, [slug, name, category, description, promptSuffix, negativePrompt, accentColor]] of STYLES.entries()) {
-    await db.stylePreset.upsert({
-      where: { slug },
-      create: { slug, name, category, description, promptSuffix, negativePrompt, accentColor, sortOrder: i },
-      update: {},
-    });
-  }
-  console.log(`✔ ${STYLES.length} estilos artísticos disponibles`);
+  // Inserta sólo los estilos que faltan (no pisa los que el administrador haya editado).
+  const base = STYLES.map(([slug, name, category, description, promptSuffix, negativePrompt, accentColor], i) => ({ slug, name, category, description, promptSuffix, negativePrompt, accentColor, sortOrder: i }));
+  const all = [...base, ...catalogStyles(100)];
+  const { count } = await db.stylePreset.createMany({ data: all, skipDuplicates: true });
+  if (count) console.log(`✔ ${count} estilos nuevos añadidos`);
+  console.log(`✔ ${all.length} estilos artísticos disponibles`);
 }
 
 main()

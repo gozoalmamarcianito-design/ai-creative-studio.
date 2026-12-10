@@ -65,10 +65,11 @@ export async function handleSlideshow(job: Job, progress: Progress): Promise<str
       titleFile = path.join(dir, "title.txt");
       await fs.writeFile(titleFile, input.title.replace(/[\r\n]+/g, " "));
     }
-    const out = path.join(dir, "out.mp4");
     progress("Renderizando video con ffmpeg…");
-    await run("ffmpeg", buildSlideshowArgs({ ...input, files: files.map((f) => f), out, titleFile }), 10 * 60_000);
-    return fs.readFile(out);
+    // Rutas relativas a la carpeta temporal: mantiene la línea de comandos corta (límite de Windows).
+    const rel = (f: string) => path.basename(f);
+    await run("ffmpeg", buildSlideshowArgs({ ...input, files: files.map(rel), out: "out.mp4", titleFile: titleFile && rel(titleFile) }), 15 * 60_000, { cwd: dir });
+    return fs.readFile(path.join(dir, "out.mp4"));
   });
 
   progress("Guardando video…");

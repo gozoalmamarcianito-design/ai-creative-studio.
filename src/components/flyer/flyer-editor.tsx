@@ -12,6 +12,7 @@ import type { AspectRatio } from "@/lib/constants";
 import type { AssetDTO, JobDTO } from "@/lib/types";
 import { AssetPicker, JobRow } from "@/components/studio/shared";
 import { FlyerPreview } from "./flyer-preview";
+import { StylePicker } from "@/components/studio/style-picker";
 
 interface Flyer {
   id: string;
@@ -37,6 +38,7 @@ export function FlyerEditor({ id }: { id: string }) {
   const [tone, setTone] = useState<(typeof TONES)[number]>("profesional");
   const [copyLoading, setCopyLoading] = useState(false);
   const [bgPrompt, setBgPrompt] = useState("");
+  const [bgStyle, setBgStyle] = useState<string | null>(null);
   const [bgJob, setBgJob] = useState<JobDTO | null>(null);
 
   useEffect(() => {
@@ -128,6 +130,7 @@ export function FlyerEditor({ id }: { id: string }) {
         prompt: `${bgPrompt}. Background image for a flyer, no text, no letters, ample empty space for typography`,
         aspectRatio: SIZE_TO_ASPECT[d.size],
         count: 1,
+        styleId: bgStyle,
         projectId: flyer!.projectId,
       });
       setBgJob(r.job);
@@ -299,6 +302,7 @@ export function FlyerEditor({ id }: { id: string }) {
                 IA
               </Button>
             </div>
+            <StylePicker id="flyer-style" value={bgStyle} onChange={setBgStyle} />
             {!hasImage && <p className="text-xs text-amber-200">Para generar fondos con IA configura un proveedor de imágenes.</p>}
             {job && <JobRow job={job} />}
             <div>

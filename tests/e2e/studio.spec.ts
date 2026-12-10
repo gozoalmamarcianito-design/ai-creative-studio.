@@ -47,6 +47,21 @@ test("generar una imagen con IA y descargarla", async () => {
   expect((await sharp(jpg.data).metadata()).format).toBe("jpeg");
 });
 
+test("buscar un estilo de tatuaje y generar 10 imágenes de una vez", async () => {
+  await page.goto("/studio/generate");
+  await page.getByPlaceholder(/faro/).fill("Un dragón enroscado");
+  await page.getByLabel("Buscar estilo").fill("irezumi");
+  await page.getByTestId("style-picker").getByRole("button", { name: "Japonés irezumi" }).click();
+  await expect(page.getByTestId("style-picker")).toContainText("Tatuajes");
+  await page.locator("#count").selectOption("10");
+  await page.getByRole("button", { name: "Generar", exact: true }).click();
+  await expect(page.getByTestId("results").locator("img")).toHaveCount(10, { timeout: 60_000 });
+  const r = await page.request.get("/api/jobs?type=IMAGE_GENERATE&limit=1");
+  const { jobs } = (await r.json()) as { jobs: { input: { prompt: string; count: number }; assetIds: string[] }[] };
+  expect(jobs[0].input.prompt).toContain("irezumi");
+  expect(jobs[0].assetIds).toHaveLength(10);
+});
+
 test("los rechazos por política de contenido se muestran al usuario", async () => {
   await page.goto("/studio/generate");
   await page.getByPlaceholder(/faro/).fill("FORBIDDEN contenido de prueba");

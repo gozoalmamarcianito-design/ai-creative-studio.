@@ -11,7 +11,7 @@ import { cleanupRateLimits } from "../rate-limit";
 
 type Progress = (msg: string) => void;
 const HANDLERS: Record<Job["type"], (job: Job, progress: Progress) => Promise<string[]>> = {
-  IMAGE_GENERATE: (j) => handleImageGenerate(j),
+  IMAGE_GENERATE: handleImageGenerate,
   IMAGE_EDIT: (j) => handleImageEdit(j),
   VIDEO_GENERATE: handleVideoGenerate,
   VIDEO_SLIDESHOW: handleSlideshow,

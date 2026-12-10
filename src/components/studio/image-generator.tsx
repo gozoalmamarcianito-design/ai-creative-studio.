@@ -6,38 +6,13 @@ import { ImagePlus, Sparkles, Wand2, Settings2, Heart, Pencil } from "lucide-rea
 import { Button, Card, Field, Input, Select, Textarea, cn, Spinner } from "@/components/ui";
 import { useToast } from "@/components/ui/toast";
 import { api, errorMessage } from "@/lib/api-client";
-import { useJobTracker, useProjects, useProviders, useStyles } from "@/lib/hooks";
+import { useJobTracker, useProjects, useProviders } from "@/lib/hooks";
 import { ASPECT_LABELS, ASPECT_RATIOS, type AspectRatio } from "@/lib/constants";
 import type { AssetDTO, JobDTO } from "@/lib/types";
 import { DownloadMenu, JobRow, MissingProviderNotice, ProviderSelect } from "./shared";
+import { StylePicker } from "./style-picker";
 
-export function StylePicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  const { data } = useStyles();
-  const styles = data?.styles ?? [];
-  return (
-    <div className="flex flex-wrap gap-2" data-testid="style-picker">
-      <button
-        type="button"
-        onClick={() => onChange(null)}
-        className={cn("rounded-full border px-3 py-1 text-xs transition", !value ? "border-violet-500 bg-violet-600/20 text-white" : "border-border text-zinc-400 hover:text-white")}
-      >
-        Sin estilo
-      </button>
-      {styles.map((s) => (
-        <button
-          key={s.id}
-          type="button"
-          title={s.description}
-          onClick={() => onChange(s.id)}
-          className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition", value === s.id ? "border-violet-500 bg-violet-600/20 text-white" : "border-border text-zinc-400 hover:text-white")}
-        >
-          <span className="h-2 w-2 rounded-full" style={{ background: s.accentColor }} />
-          {s.name}
-        </button>
-      ))}
-    </div>
-  );
-}
+export { StylePicker };
 
 export function ImageGenerator({ isAdmin, initialStyle }: { isAdmin: boolean; initialStyle?: string | null }) {
   const toast = useToast();
@@ -157,7 +132,7 @@ export function ImageGenerator({ isAdmin, initialStyle }: { isAdmin: boolean; in
           </Field>
           <Field label="Cantidad" htmlFor="count">
             <Select id="count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-              {[1, 2, 3, 4].map((n) => (
+              {[1, 2, 3, 4, 6, 8, 10, 12, 16, 20].map((n) => (
                 <option key={n} value={n}>
                   {n} {n === 1 ? "imagen" : "imágenes"}
                 </option>

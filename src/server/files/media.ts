@@ -23,9 +23,9 @@ export async function convertImage(buf: Buffer, format: ExportFormat): Promise<{
 }
 
 /** Ejecuta un binario (ffmpeg/ffprobe) sin shell, con tiempo máximo. */
-export function run(cmd: string, args: string[], timeoutMs = 300_000): Promise<{ stdout: string; stderr: string }> {
+export function run(cmd: string, args: string[], timeoutMs = 300_000, opts: { cwd?: string } = {}): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"] });
+    const p = spawn(cmd, args, { stdio: ["ignore", "pipe", "pipe"], cwd: opts.cwd });
     let stdout = "";
     let stderr = "";
     const timer = setTimeout(() => {
