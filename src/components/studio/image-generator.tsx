@@ -11,6 +11,7 @@ import { ASPECT_LABELS, ASPECT_RATIOS, type AspectRatio } from "@/lib/constants"
 import type { AssetDTO, JobDTO } from "@/lib/types";
 import { DownloadMenu, JobRow, MissingProviderNotice, ProviderSelect } from "./shared";
 import { StylePicker } from "./style-picker";
+import { ReferencePicker } from "./reference-picker";
 
 export { StylePicker };
 
@@ -21,6 +22,7 @@ export function ImageGenerator({ isAdmin, initialStyle }: { isAdmin: boolean; in
   const [prompt, setPrompt] = useState("");
   const [negative, setNegative] = useState("");
   const [styleId, setStyleId] = useState<string | null>(initialStyle ?? null);
+  const [refs, setRefs] = useState<AssetDTO[]>([]);
   const [aspect, setAspect] = useState<AspectRatio>("1:1");
   const [count, setCount] = useState(1);
   const [quality, setQuality] = useState<"low" | "medium" | "high">("medium");
@@ -76,6 +78,7 @@ export function ImageGenerator({ isAdmin, initialStyle }: { isAdmin: boolean; in
         prompt,
         negativePrompt: negative || undefined,
         styleId,
+        referenceAssetIds: refs.length ? refs.map((r) => r.id) : undefined,
         aspectRatio: aspect,
         count,
         quality,
@@ -119,6 +122,8 @@ export function ImageGenerator({ isAdmin, initialStyle }: { isAdmin: boolean; in
           <p className="mb-2 text-sm font-medium text-zinc-300">Estilo artístico</p>
           <StylePicker value={styleId} onChange={setStyleId} />
         </div>
+
+        <ReferencePicker value={refs} onChange={setRefs} hasVision={hasText} />
 
         <div className="grid grid-cols-2 gap-3">
           <Field label="Formato" htmlFor="aspect">

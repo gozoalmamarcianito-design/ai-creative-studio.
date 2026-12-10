@@ -10,7 +10,12 @@ export const GET = route<Ctx>(async (_req, { params }) => {
   const user = await requireUser();
   const job = await db.job.findFirst({ where: { id: (await params).id, userId: user.id }, include: { assets: true } });
   if (!job) throw notFound("Trabajo no encontrado");
-  return ok({ job: serializeJob(job), assets: job.assets.map(serializeAsset) });
+  // Si sigue en cola, cuántos trabajos (de cualquier usuario) van por delante.
+  const queueAhead =
+    job.status === "QUEUED"
+      ? await db.job.count({ where: { OR: [{ status: "RUNNING" }, { status: "QUEUED", createdAt: { lt: job.createdAt } }] } })
+      : null;
+  return ok({ job: { ...serializeJob(job), queueAhead }, assets: job.assets.map(serializeAsset) });
 });
 
 /** Cancela un trabajo que aún no ha empezado. */

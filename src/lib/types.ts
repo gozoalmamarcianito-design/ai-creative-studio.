@@ -33,7 +33,10 @@ export interface JobDTO {
   progress: string | null;
   assetIds: string[];
   createdAt: string;
+  startedAt?: string | null;
   finishedAt: string | null;
+  /** Trabajos por delante en la cola (sólo cuando está en cola). */
+  queueAhead?: number | null;
 }
 
 export type Capability = "imageGenerate" | "imageEdit" | "video" | "text";

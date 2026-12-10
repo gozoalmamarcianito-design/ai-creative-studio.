@@ -11,6 +11,7 @@ import { run, withTempDir } from "../../files/media";
 import { VIDEO_RESOLUTIONS } from "@/lib/constants";
 import { slideshowInput, videoGenerateInput } from "../schemas";
 import { FONT, buildSlideshowArgs, prepareFrame } from "../../files/slideshow";
+import { referenceNotes, withReferences } from "../../ai/references";
 
 export { buildSlideshowArgs, ffmpegFilterPath } from "../../files/slideshow";
 
@@ -26,7 +27,9 @@ export async function handleVideoGenerate(job: Job, progress: Progress): Promise
     if (!a) throw new AIError("INVALID_REQUEST", "La imagen de referencia ya no existe");
     image = { data: await readAsset(a), mime: a.mimeType, signedUrl: signAssetUrl(a.id, 3600) };
   }
-  const out = await p.video.generateVideo({ prompt: input.prompt, image, aspectRatio: input.aspectRatio, durationSec: input.durationSec }, progress);
+  const notes = await referenceNotes(job.userId, input.referenceAssetIds, progress);
+  const prompt = withReferences(input.prompt, notes, 2000);
+  const out = await p.video.generateVideo({ prompt, image, aspectRatio: input.aspectRatio, durationSec: input.durationSec }, progress);
   progress("Guardando video…");
   const mime = assertVideo(out.data, 500 * 1024 * 1024);
   const asset = await createAsset({

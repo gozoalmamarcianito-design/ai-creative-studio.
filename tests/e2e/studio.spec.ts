@@ -62,6 +62,21 @@ test("buscar un estilo de tatuaje y generar 10 imágenes de una vez", async () =
   expect(jobs[0].assetIds).toHaveLength(10);
 });
 
+test("subir 12 imágenes de referencia y que la IA tome ideas de ellas", async () => {
+  await page.goto("/studio/generate");
+  await page.getByPlaceholder(/faro/).fill("Un castillo en la montaña");
+  const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#14b8a6", "#0ea5e9", "#6366f1", "#a855f7", "#ec4899", "#78716c", "#111827", "#f5f5f4"];
+  const files = await Promise.all(colors.map(async (c, i) => ({ ...(await pngFile(c, 300 + i, 300)), name: `ref${i}.png` })));
+  await page.getByTestId("reference-upload").setInputFiles(files);
+  await expect(page.getByTestId("reference-picker")).toContainText("(12/20)", { timeout: 30_000 });
+  await page.getByRole("button", { name: "Generar", exact: true }).click();
+  await expect(page.getByTestId("results").locator("img")).toHaveCount(1, { timeout: 60_000 });
+  const { jobs } = (await (await page.request.get("/api/jobs?type=IMAGE_GENERATE&limit=1")).json()) as { jobs: { input: { referenceAssetIds: string[] }; assetIds: string[] }[] };
+  expect(jobs[0].input.referenceAssetIds).toHaveLength(12);
+  const { asset } = (await (await page.request.get(`/api/assets/${jobs[0].assetIds[0]}`)).json()) as { asset: { prompt: string } };
+  expect(asset.prompt).toContain("Inspired by the reference images");
+});
+
 test("los rechazos por política de contenido se muestran al usuario", async () => {
   await page.goto("/studio/generate");
   await page.getByPlaceholder(/faro/).fill("FORBIDDEN contenido de prueba");

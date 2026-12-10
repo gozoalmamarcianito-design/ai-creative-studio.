@@ -13,6 +13,7 @@ import type { AssetDTO, JobDTO } from "@/lib/types";
 import { AssetPicker, JobRow } from "@/components/studio/shared";
 import { FlyerPreview } from "./flyer-preview";
 import { StylePicker } from "@/components/studio/style-picker";
+import { ReferencePicker } from "@/components/studio/reference-picker";
 
 interface Flyer {
   id: string;
@@ -39,6 +40,7 @@ export function FlyerEditor({ id }: { id: string }) {
   const [copyLoading, setCopyLoading] = useState(false);
   const [bgPrompt, setBgPrompt] = useState("");
   const [bgStyle, setBgStyle] = useState<string | null>(null);
+  const [bgRefs, setBgRefs] = useState<AssetDTO[]>([]);
   const [bgJob, setBgJob] = useState<JobDTO | null>(null);
 
   useEffect(() => {
@@ -131,6 +133,7 @@ export function FlyerEditor({ id }: { id: string }) {
         aspectRatio: SIZE_TO_ASPECT[d.size],
         count: 1,
         styleId: bgStyle,
+        referenceAssetIds: bgRefs.length ? bgRefs.map((r) => r.id) : undefined,
         projectId: flyer!.projectId,
       });
       setBgJob(r.job);
@@ -303,6 +306,7 @@ export function FlyerEditor({ id }: { id: string }) {
               </Button>
             </div>
             <StylePicker id="flyer-style" value={bgStyle} onChange={setBgStyle} />
+            <ReferencePicker value={bgRefs} onChange={setBgRefs} />
             {!hasImage && <p className="text-xs text-amber-200">Para generar fondos con IA configura un proveedor de imágenes.</p>}
             {job && <JobRow job={job} />}
             <div>

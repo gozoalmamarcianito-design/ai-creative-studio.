@@ -87,6 +87,7 @@ export function serializeJob(j: Job & { assets?: { id: string }[] }) {
     progress: output.progress ?? null,
     assetIds: output.assetIds ?? j.assets?.map((a) => a.id) ?? [],
     createdAt: j.createdAt.toISOString(),
+    startedAt: j.startedAt?.toISOString() ?? null,
     finishedAt: j.finishedAt?.toISOString() ?? null,
   };
 }

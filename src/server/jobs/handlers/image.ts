@@ -6,6 +6,7 @@ import { getProvider } from "../../ai/registry";
 import { AIError } from "../../ai/errors";
 import { imageEditInput, imageGenerateInput } from "../schemas";
 import { sanitizeImage } from "../../files/validate";
+import { referenceNotes, withReferences } from "../../ai/references";
 
 function provider(job: Job) {
   const p = getProvider(job.provider);
@@ -20,6 +21,9 @@ export async function handleImageGenerate(job: Job, progress: (msg: string) => v
   const input = imageGenerateInput.parse(job.input);
   const p = provider(job);
   if (!p.image) throw new AIError("UNSUPPORTED", "El proveedor no genera imágenes");
+  // Las imágenes de referencia se analizan con IA de visión y sus ideas se suman al prompt.
+  const notes = await referenceNotes(job.userId, input.referenceAssetIds, progress);
+  const prompt = withReferences(input.prompt, notes, 4000);
   const ids: string[] = [];
   for (let done = 0; done < input.count; ) {
     const n = Math.min(IMAGE_BATCH, input.count - done);
@@ -28,14 +32,14 @@ export async function handleImageGenerate(job: Job, progress: (msg: string) => v
     try {
       // Con semilla fija, cada tanda usa otra semilla para no repetir las mismas imágenes.
       const seed = input.seed !== undefined ? (input.seed + done) % 4294967296 : undefined;
-      images = await p.image.generate({ ...input, count: n, seed });
+      images = await p.image.generate({ ...input, prompt, count: n, seed });
     } catch (e) {
       // Si ya se guardaron imágenes, se entregan las conseguidas en lugar de perderlas.
       if (ids.length) break;
       throw e;
     }
     if (!images.length) break;
-    ids.push(...(await saveGenerated(job, input, images, done)));
+    ids.push(...(await saveGenerated(job, { ...input, prompt }, images, done)));
     done += n;
   }
   return ids;
@@ -58,7 +62,7 @@ async function saveGenerated(job: Job, input: ReturnType<typeof imageGenerateInp
       prompt: input.prompt,
       provider: job.provider,
       model: job.model,
-      metadata: { aspectRatio: input.aspectRatio, styleId: input.styleId ?? null, negativePrompt: input.negativePrompt ?? null, index: i, seed: input.seed ?? null },
+      metadata: { aspectRatio: input.aspectRatio, styleId: input.styleId ?? null, referenceAssetIds: input.referenceAssetIds ?? [], negativePrompt: input.negativePrompt ?? null, index: i, seed: input.seed ?? null },
     });
     ids.push(asset.id);
   }

@@ -10,6 +10,7 @@ import { TRANSITIONS, type Transition } from "@/lib/constants";
 import type { AssetDTO, JobDTO } from "@/lib/types";
 import { AssetPicker, DownloadMenu, JobRow, MissingProviderNotice, ProviderSelect } from "./shared";
 import { StylePicker } from "./style-picker";
+import { ReferencePicker } from "./reference-picker";
 
 type Mode = "text" | "image" | "slideshow";
 const TRANSITION_LABELS: Record<Transition, string> = {
@@ -36,6 +37,7 @@ export function VideoStudio({ isAdmin }: { isAdmin: boolean }) {
   const [duration, setDuration] = useState(5);
   const [provider, setProvider] = useState("");
   const [styleId, setStyleId] = useState<string | null>(null);
+  const [refs, setRefs] = useState<AssetDTO[]>([]);
   const [refImage, setRefImage] = useState<AssetDTO | null>(null);
   const [enhancing, setEnhancing] = useState(false);
   // Presentación
@@ -93,6 +95,7 @@ export function VideoStudio({ isAdmin }: { isAdmin: boolean }) {
               durationSec: duration,
               provider: provider || undefined,
               styleId: mode === "text" ? styleId : null,
+              referenceAssetIds: mode === "text" && refs.length ? refs.map((r) => r.id) : undefined,
             });
       tracker.track(r.job);
       toast(mode === "slideshow" ? "Renderizando presentación…" : "Generando video con IA (puede tardar varios minutos)…", "info");
@@ -214,6 +217,7 @@ export function VideoStudio({ isAdmin }: { isAdmin: boolean }) {
                 <Textarea id="vprompt" rows={4} value={prompt} maxLength={2000} onChange={(e) => setPrompt(e.target.value)} placeholder="Un dron sobrevuela un valle con niebla al amanecer, cámara avanzando lentamente" />
               </Field>
               {mode === "text" && <StylePicker id="video-style" value={styleId} onChange={setStyleId} />}
+              {mode === "text" && <ReferencePicker value={refs} onChange={setRefs} hasVision={hasText} />}
               <Button size="sm" variant="secondary" icon={<Wand2 className="h-4 w-4" />} onClick={enhance} loading={enhancing} disabled={prompt.trim().length < 3 || !hasText}>
                 Mejorar prompt con IA
               </Button>

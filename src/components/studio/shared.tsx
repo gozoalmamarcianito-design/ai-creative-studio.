@@ -79,7 +79,36 @@ export function JobStatusBadge({ status }: { status: JobDTO["status"] }) {
   );
 }
 
+function useNow(active: boolean) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!active) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [active]);
+  return now;
+}
+
+function elapsed(fromIso: string, now: number) {
+  const s = Math.max(0, Math.round((now - new Date(fromIso).getTime()) / 1000));
+  return s < 60 ? `${s} s` : `${Math.floor(s / 60)} min ${s % 60} s`;
+}
+
 export function JobRow({ job }: { job: JobDTO }) {
+  const pending = job.status === "QUEUED" || job.status === "RUNNING";
+  const now = useNow(pending);
+  const [canceling, setCanceling] = useState(false);
+  const waited = (now - new Date(job.createdAt).getTime()) / 1000;
+  async function cancel() {
+    setCanceling(true);
+    try {
+      await api.del(`/api/jobs/${job.id}`);
+    } catch {
+      /* ya empezó o terminó: el siguiente sondeo lo mostrará */
+    } finally {
+      setCanceling(false);
+    }
+  }
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-border bg-surface-2/60 px-3 py-2.5 text-sm" data-testid="job-row" data-status={job.status}>
       <div className="flex items-center justify-between gap-2">
@@ -91,7 +120,24 @@ export function JobRow({ job }: { job: JobDTO }) {
         <span>{formatDate(job.createdAt)}</span>
         {job.attempts > 1 && <span>Intento {job.attempts}</span>}
       </div>
-      {job.progress && (job.status === "RUNNING" || job.status === "QUEUED") && <p className="text-xs text-violet-300">{job.progress}</p>}
+      {job.progress && pending && <p className="text-xs text-violet-300">{job.progress}</p>}
+      {job.status === "RUNNING" && <p className="text-xs text-zinc-400" data-testid="job-elapsed">Procesando hace {elapsed(job.startedAt ?? job.createdAt, now)}</p>}
+      {job.status === "QUEUED" && (
+        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-400">
+          <span data-testid="job-queued">
+            En cola hace {elapsed(job.createdAt, now)}
+            {job.queueAhead ? ` · ${job.queueAhead} trabajo${job.queueAhead > 1 ? "s" : ""} por delante` : ""}
+          </span>
+          <button type="button" onClick={cancel} disabled={canceling} className="underline hover:text-white">
+            Cancelar
+          </button>
+        </div>
+      )}
+      {job.status === "QUEUED" && job.attempts === 0 && !job.queueAhead && waited > 30 && (
+        <p className="text-xs text-amber-200" data-testid="job-stuck">
+          El trabajo no empieza: el procesador de trabajos no está respondiendo. Cierra la app con «Detener» y vuelve a abrirla con «Iniciar».
+        </p>
+      )}
       {job.error && job.status !== "SUCCEEDED" && <p className="text-xs text-red-300" data-testid="job-error">{job.error}</p>}
     </div>
   );

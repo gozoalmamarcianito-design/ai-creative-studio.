@@ -10,6 +10,7 @@ export const imageGenerateInput = z.object({
   styleId: z.string().max(50).nullish(),
   seed: z.number().int().min(0).max(4294967295).optional(),
   originalPrompt: z.string().max(4000).optional(),
+  referenceAssetIds: z.array(z.string().max(50)).max(20, "Máximo 20 imágenes de referencia").optional(),
 });
 
 export const imageEditInput = z.object({
@@ -26,6 +27,7 @@ export const videoGenerateInput = z.object({
   assetId: z.string().max(50).nullish(),
   aspectRatio: z.enum(ASPECT_RATIOS).default("16:9"),
   durationSec: z.number().int().min(3).max(30).default(5),
+  referenceAssetIds: z.array(z.string().max(50)).max(20, "Máximo 20 imágenes de referencia").optional(),
 });
 
 export const slideshowInput = z.object({

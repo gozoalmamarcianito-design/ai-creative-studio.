@@ -6,12 +6,14 @@ import { resolveProvider } from "@/server/ai/registry";
 import { enqueueJob, serializeJob } from "@/server/jobs/queue";
 import { imageGenerateInput } from "@/server/jobs/schemas";
 import { assertCanGenerate } from "@/server/quota";
+import { assertOwnedImages } from "@/server/assets";
 
 const schema = imageGenerateInput.extend({ provider: z.string().max(30).optional(), projectId: z.string().max(50).nullish() });
 
 export const POST = route(async (req) => {
   const user = await requireUser();
   const body = await parseJson(req, schema);
+  await assertOwnedImages(user.id, body.referenceAssetIds);
   await assertCanGenerate(user, 1);
   const provider = await resolveProvider("imageGenerate", body.provider);
 

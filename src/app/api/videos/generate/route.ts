@@ -5,7 +5,7 @@ import { resolveProvider } from "@/server/ai/registry";
 import { enqueueJob, serializeJob } from "@/server/jobs/queue";
 import { videoGenerateInput } from "@/server/jobs/schemas";
 import { assertCanGenerate } from "@/server/quota";
-import { getOwnedAsset } from "@/server/assets";
+import { assertOwnedImages, getOwnedAsset } from "@/server/assets";
 import { db } from "@/server/db";
 
 const schema = videoGenerateInput.extend({ provider: z.string().max(30).optional(), projectId: z.string().max(50).nullish(), styleId: z.string().max(50).nullish() });
@@ -18,6 +18,7 @@ export const POST = route(async (req) => {
     const a = await getOwnedAsset(user.id, body.assetId);
     if (a.kind !== "IMAGE") throw badRequest("La referencia debe ser una imagen");
   }
+  await assertOwnedImages(user.id, body.referenceAssetIds);
   await assertCanGenerate(user, 5);
   const provider = await resolveProvider("video", body.provider);
   // Aplica el estilo artístico elegido al prompt (texto→video).

@@ -6,6 +6,8 @@ const SENSITIVE_KEYS = /pass(word)?|token|secret|api[-_]?key|authorization|cooki
 const PATTERNS: [RegExp, string][] = [
   [/sk-[A-Za-z0-9_-]{10,}/g, "sk-***"],
   [/r8_[A-Za-z0-9]{10,}/g, "r8_***"],
+  [/cfut_[A-Za-z0-9_-]{10,}/g, "cfut_***"],
+  [/sk-ant-[A-Za-z0-9_-]{10,}/g, "sk-ant-***"],
   [/Bearer\s+[A-Za-z0-9._-]+/gi, "Bearer ***"],
   [/([A-Za-z0-9._%+-])[A-Za-z0-9._%+-]*@([A-Za-z0-9.-]+\.[A-Za-z]{2,})/g, "$1***@$2"],
 ];

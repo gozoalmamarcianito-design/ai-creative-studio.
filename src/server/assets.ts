@@ -3,7 +3,7 @@ import { db } from "./db";
 import { storage } from "./storage";
 import { randomToken } from "./crypto";
 import { imageSize, makeImageThumbnail, videoInfoAndThumb } from "./files/media";
-import { notFound } from "./http";
+import { AppError, notFound } from "./http";
 import { logger } from "./logger";
 
 const EXT: Record<string, string> = {
@@ -99,6 +99,14 @@ export async function getOwnedAsset(userId: string, assetId: string): Promise<As
   const asset = await db.asset.findFirst({ where: { id: assetId, userId } });
   if (!asset) throw notFound("Archivo no encontrado");
   return asset;
+}
+
+/** Comprueba que todas las imágenes indicadas existen y pertenecen al usuario. */
+export async function assertOwnedImages(userId: string, ids: string[] | undefined | null): Promise<void> {
+  const unique = [...new Set(ids ?? [])];
+  if (!unique.length) return;
+  const count = await db.asset.count({ where: { id: { in: unique }, userId, kind: "IMAGE" } });
+  if (count !== unique.length) throw new AppError(400, "INVALID_REFERENCE", "Alguna imagen de referencia no existe o no te pertenece");
 }
 
 export async function readAsset(asset: Pick<Asset, "storageKey">): Promise<Buffer> {
