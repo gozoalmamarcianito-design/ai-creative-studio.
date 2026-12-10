@@ -73,7 +73,7 @@ function Pg-Arrancar {
   & pg_ctl.exe -D $PgData status *> $null
   if ($LASTEXITCODE -ne 0) {
     # En una ventana oculta aparte, para que PostgreSQL siga en marcha al cerrar esta ventana.
-    $pgArgs = "-D `"$PgData`" -l `"$(Join-Path $Datos 'postgres.log')`" -o `"-p $PgPort -c listen_addresses=127.0.0.1`" -w start"
+    $pgArgs = "-D `"$PgData`" -l `"$(Join-Path $Datos 'postgres.log')`" -o `"-p $PgPort -c listen_addresses=127.0.0.1 -c timezone=UTC`" -w start"
     $p = Start-Process -FilePath "$Tools\pgsql\bin\pg_ctl.exe" -ArgumentList $pgArgs -WindowStyle Hidden -PassThru
     # WaitForExit espera solo a pg_ctl (Start-Process -Wait esperaria tambien a PostgreSQL)
     [void]$p.WaitForExit(120000)

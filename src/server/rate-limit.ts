@@ -6,12 +6,13 @@ import { tooMany } from "./http";
  * instancias del servidor). Devuelve el número de peticiones en la ventana.
  */
 export async function hit(key: string, windowSec: number): Promise<{ count: number; resetAt: Date }> {
+  // Hora UTC explícita: las columnas guardan UTC sin zona (ver claimNextJob).
   const rows = await db.$queryRaw<{ count: number; resetAt: Date }[]>`
     INSERT INTO "RateLimitBucket" ("key", "count", "resetAt")
-    VALUES (${key}, 1, now() + make_interval(secs => ${windowSec}))
+    VALUES (${key}, 1, (now() AT TIME ZONE 'UTC') + make_interval(secs => ${windowSec}))
     ON CONFLICT ("key") DO UPDATE SET
-      "count" = CASE WHEN "RateLimitBucket"."resetAt" < now() THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
-      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" < now() THEN now() + make_interval(secs => ${windowSec}) ELSE "RateLimitBucket"."resetAt" END
+      "count" = CASE WHEN "RateLimitBucket"."resetAt" < (now() AT TIME ZONE 'UTC') THEN 1 ELSE "RateLimitBucket"."count" + 1 END,
+      "resetAt" = CASE WHEN "RateLimitBucket"."resetAt" < (now() AT TIME ZONE 'UTC') THEN (now() AT TIME ZONE 'UTC') + make_interval(secs => ${windowSec}) ELSE "RateLimitBucket"."resetAt" END
     RETURNING "count", "resetAt"`;
   return rows[0];
 }

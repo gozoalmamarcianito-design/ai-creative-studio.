@@ -60,6 +60,11 @@ export async function processJob(job: Job): Promise<void> {
   }
 }
 
+/** Tiempo máximo de un trabajo antes de darlo por colgado. */
+export function jobTimeoutMs(job: Pick<Job, "type">): number {
+  return job.type === "VIDEO_GENERATE" || job.type === "VIDEO_SLIDESHOW" ? 40 * 60_000 : 20 * 60_000;
+}
+
 let started = false;
 let active = 0;
 let wake: (() => void) | null = null;
@@ -85,7 +90,23 @@ export function startWorker() {
           const job = await claimNextJob();
           if (!job) break;
           active++;
-          processJob(job).finally(() => {
+          // Vigilante: si un trabajo se cuelga, se marca como fallido y libera su lugar
+          // para que los demás trabajos no queden esperando para siempre.
+          let timer: NodeJS.Timeout | undefined;
+          const watchdog = new Promise<void>((resolve) => {
+            timer = setTimeout(async () => {
+              logger.error("Trabajo colgado: se cancela", { jobId: job.id, type: job.type, provider: job.provider });
+              await db.job
+                .updateMany({
+                  where: { id: job.id, status: "RUNNING" },
+                  data: { status: "FAILED", error: "El trabajo tardó demasiado y se canceló. Vuelve a intentarlo.", errorCode: "TIMEOUT", finishedAt: new Date() },
+                })
+                .catch(() => {});
+              resolve();
+            }, jobTimeoutMs(job));
+          });
+          Promise.race([processJob(job), watchdog]).finally(() => {
+            clearTimeout(timer);
             active--;
             wake?.();
           });

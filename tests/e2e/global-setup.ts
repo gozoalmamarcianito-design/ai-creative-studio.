@@ -12,4 +12,7 @@ export default async function globalSetup() {
   execSync("npx tsx prisma/seed.ts", { env, stdio: "inherit" });
   // Sólo en la BD de pruebas: reinicia los contadores de límite de uso entre ejecuciones.
   execSync(`psql "${env.DATABASE_URL}" -c 'DELETE FROM "RateLimitBucket"'`, { stdio: "inherit" });
+  // La base de pruebas usa una zona horaria distinta de UTC, como PostgreSQL en un Windows
+  // configurado en Argentina: así se detecta cualquier consulta que compare con now() local.
+  execSync(`psql "${env.DATABASE_URL}" -c "DO \\$\\$ BEGIN EXECUTE format('ALTER DATABASE %I SET timezone TO %L', current_database(), 'America/Argentina/Buenos_Aires'); END \\$\\$"`, { stdio: "inherit" });
 }

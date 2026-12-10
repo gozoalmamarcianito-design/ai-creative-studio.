@@ -37,16 +37,24 @@ export async function enqueueJob(i: EnqueueInput): Promise<Job> {
     },
   });
   listeners.forEach((l) => l());
+  // Garantiza que el procesador embebido esté funcionando en este mismo proceso, aunque
+  // instrumentation.ts no lo haya arrancado (p. ej. por una diferencia de plataforma).
+  if (process.env.WORKER_MODE !== "external") {
+    void import("./worker").then((m) => m.startWorker()).catch((e) => console.error("No se pudo iniciar el procesador de trabajos", e));
+  }
   return job;
 }
 
 /** Toma de forma atómica el siguiente trabajo pendiente (seguro con varios workers). */
 export async function claimNextJob(): Promise<Job | null> {
+  // Las columnas son "timestamp sin zona" en UTC (así las guarda Prisma): se compara con la
+  // hora UTC, no con now() a secas, que usa la zona horaria del servidor PostgreSQL
+  // (en Windows suele ser la hora local, p. ej. UTC-3, y el trabajo nunca empezaba).
   const rows = await db.$queryRaw<{ id: string }[]>`
-    UPDATE "Job" SET "status" = 'RUNNING', "startedAt" = now(), "attempts" = "attempts" + 1, "updatedAt" = now()
+    UPDATE "Job" SET "status" = 'RUNNING', "startedAt" = (now() AT TIME ZONE 'UTC'), "attempts" = "attempts" + 1, "updatedAt" = (now() AT TIME ZONE 'UTC')
     WHERE "id" = (
       SELECT "id" FROM "Job"
-      WHERE "status" = 'QUEUED' AND "runAfter" <= now()
+      WHERE "status" = 'QUEUED' AND "runAfter" <= (now() AT TIME ZONE 'UTC')
       ORDER BY "createdAt" ASC
       FOR UPDATE SKIP LOCKED
       LIMIT 1
